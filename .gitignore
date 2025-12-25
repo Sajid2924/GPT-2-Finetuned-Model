@@ -1,0 +1,12 @@
+# model weights
+*.pth
+
+# openai downloaded checkpoints
+gpt2/
+
+# python cache
+__pycache__/
+*.pyc
+
+# colab / notebook junk
+.ipynb_checkpoints/
