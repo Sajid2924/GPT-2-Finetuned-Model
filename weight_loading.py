@@ -1,13 +1,13 @@
-import os
-import warnings
-os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
-os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
-warnings.filterwarnings("ignore", category=UserWarning)
-warnings.filterwarnings("ignore", category=FutureWarning)
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-import logging
-logging.getLogger("tensorflow").setLevel(logging.ERROR)
-logging.getLogger("urllib3").setLevel(logging.ERROR)
+# import os
+# import warnings
+# os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+# os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+# warnings.filterwarnings("ignore", category=UserWarning)
+# warnings.filterwarnings("ignore", category=FutureWarning)
+# warnings.filterwarnings("ignore", category=DeprecationWarning)
+# import logging
+# logging.getLogger("tensorflow").setLevel(logging.ERROR)
+# logging.getLogger("urllib3").setLevel(logging.ERROR)
 
 import numpy as np
 import torch
@@ -133,3 +133,26 @@ print(token_ids_to_text(out_after, tokenizer))
 # model = GPTModel(GPT_CONFIG_355M)
 # model.load_state_dict(torch.load("gpt2_medium_pytorch.pth"))
 # model.to(device)
+# model.eval()
+
+# tokenizer = tiktoken.get_encoding("gpt2")
+# # test prompt
+# prompt = "Every effort moves you"
+
+# # tokenize
+# idx = text_to_token_ids(prompt, tokenizer).to(device)
+
+# # generate
+# with torch.no_grad():
+#     out = generate(
+#         model=model,
+#         idx=idx,
+#         max_new_tokens=40,
+#         context_size=GPT_CONFIG_355M["context_length"],
+#         temperature=1.0,
+#         top_k=50
+#     )
+
+# # decode
+# print("\n=== GENERATED TEXT ===")
+# print(token_ids_to_text(out, tokenizer))

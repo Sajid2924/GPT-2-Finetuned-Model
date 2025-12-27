@@ -10,3 +10,6 @@ __pycache__/
 
 # colab / notebook junk
 .ipynb_checkpoints/
+
+# ignore all json by default
+*.json
