@@ -5,7 +5,7 @@ import json
 import urllib.request
 from datasets import load_dataset
 
-
+# TAKES THE PROMPT AS INPUT AND RETURNS OLLAMA RESPONSE
 def query_model(prompt,model="llama3",url="http://localhost:11434/api/chat"):
     data = {"model":model  ,  "messages":[{"role":"user" , "content": prompt}]  ,  "options":{"seed": 123 , "temperature": 0 , "num_ctx": 2048}}
     payload = json.dumps(data).encode("utf-8")
@@ -20,7 +20,7 @@ def query_model(prompt,model="llama3",url="http://localhost:11434/api/chat"):
             response_data += response_json["message"]["content"]
     return response_data
 
-
+# FORMATTING (INSTRUCTION + INPUT)
 def format_input(entry):
     instruction_text = (
         f"Below is an instruction that describes a task. "
@@ -30,8 +30,7 @@ def format_input(entry):
     input_text = f"\n\n### Input:\n{entry['input']}" if entry["input"] else ""
     return instruction_text + input_text
 
-
-
+# FUNCTIONS 
 from demo_run_architecture import (
     GPTModel,
     GPT_CONFIG_355M,
@@ -40,7 +39,7 @@ from demo_run_architecture import (
     token_ids_to_text
 )
 
-
+# STORING THE RESPONSES IN .json FILE
 def run_generation(model, data, tag):
     results = []
     for entry in tqdm(data, desc=f"Generating ({tag})"):
@@ -57,8 +56,7 @@ def run_generation(model, data, tag):
     with open(f"eval_{tag}.json", "w") as f: json.dump(results, f, indent=2)
     return results
 
-
-
+# EVAULATING WITH THE RESPONSES BY OLLAMA EVALUATION
 def generate_model_scores(json_data, json_key, model="llama3"):
     scores = []
     for entry in tqdm(json_data, desc="Scoring entries"):
@@ -76,11 +74,11 @@ def generate_model_scores(json_data, json_key, model="llama3"):
             continue
     return scores
 
-
 device = torch.device("cpu")
 print("Using device:", device)
 tokenizer = tiktoken.get_encoding("gpt2")
 
+# MODEL LOADING
 def load_model(weights_path):
     model = GPTModel(GPT_CONFIG_355M)
     state_dict = torch.load(weights_path, map_location="cpu")
@@ -98,9 +96,10 @@ data = data.to_list()
 if __name__ == "__main__":
     base_results = run_generation(base_model, data, "base")
     sft_results  = run_generation(sft_model, data, "sft")
+    
+    # UNCOMMENT THE BELOW TWO LINES IF ALREADY STORED THE RESPONSES
     # with open("eval_base.json") as f:
     #     base_results = json.load(f)
-
     # with open("eval_sft.json") as f:
     #     sft_results = json.load(f)
 

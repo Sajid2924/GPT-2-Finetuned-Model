@@ -3,8 +3,10 @@ import tiktoken
 from torch.utils.data import Dataset, DataLoader
 import torch
 
+# DATA LOADING
 data = load_dataset("tatsu-lab/alpaca", split="train[:8000]")
 data = data.to_list()
+# FORMATTING (INSTRUCTION + INPUT)
 def format_input(entry):
     instruction_text = (
         f"Below is an instruction that describes a task. "
@@ -14,14 +16,16 @@ def format_input(entry):
     input_text = f"\n\n### Input:\n{entry['input']}" if entry["input"] else ""
     return instruction_text + input_text
 
+# DATA SPLITTING
 train_portion = int(len(data) * 0.85)  # 85% for training
 test_portion = int(len(data) * 0.1)    # 10% for testing
-val_portion = len(data) - train_portion - test_portion  # Remaining 5% for validation
+val_portion = len(data) - train_portion - test_portion  # 5% for validation
 
 train_data = data[:train_portion]
 test_data = data[train_portion:train_portion + test_portion]
 val_data = data[train_portion + test_portion:]
 
+# DATASET
 class InstructionDataset(Dataset):
     def __init__(self, data, tokenizer):
         self.data = data
@@ -36,8 +40,10 @@ class InstructionDataset(Dataset):
     def __len__(self):
         return len(self.data)
     
+# TOKENIZER
 tokenizer = tiktoken.get_encoding("gpt2")
 
+# MAIN FUNCTION FOR DATA PREPROCESSING
 def custom_collate_fn(batch,pad_token_id=50256,ignore_index=-100,allowed_max_length=None,device="cpu"):
     # Find the longest sequence in the batch
     batch_max_length = max(len(item)+1 for item in batch)
@@ -51,11 +57,11 @@ def custom_collate_fn(batch,pad_token_id=50256,ignore_index=-100,allowed_max_len
         padded = (new_item + [pad_token_id] *(batch_max_length - len(new_item)))
         inputs = torch.tensor(padded[:-1])  # Truncate the last token for inputs
         targets = torch.tensor(padded[1:])  # Shift +1 to the right for targets
-        # New: Replace all but the first padding tokens in targets by ignore_index
+        # Replace all but the first padding tokens in targets by ignore_index
         mask = targets == pad_token_id
         indices = torch.nonzero(mask).squeeze()
         if indices.numel() > 1:targets[indices[1:]] = ignore_index
-        # New: Optionally truncate to maximum sequence length
+        # Optionally truncate to maximum sequence length
         if allowed_max_length is not None:
             inputs = inputs[:allowed_max_length]
             targets = targets[:allowed_max_length]
@@ -105,18 +111,14 @@ test_loader = DataLoader(
 from demo_run_architecture import (
     GPTModel,
     GPT_CONFIG_355M,
-    # generate,
     evaluate_model
-    # text_to_token_ids,
-    # token_ids_to_text
 )
 
-
+# LOAD THE PRETRAINED MODEL
 model = GPTModel(GPT_CONFIG_355M)
 state_dict = torch.load("gpt2_medium_pytorch.pth", map_location=device)
 model.load_state_dict(state_dict)
 model.to(device)
-# model.eval()
 model.train()
 
 
@@ -138,19 +140,20 @@ def calc_loss_loader(data_loader, model, device, num_batches=None):
         else:break
     return total_loss / num_batches
 
+# FINETUNING TRAINING LOOP
 def train_model_simple(model, train_loader, val_loader, optimizer, device, num_epochs,eval_freq, eval_iter, start_context, tokenizer):
     train_losses, val_losses, track_tokens_seen = [], [], []
     tokens_seen, global_step = 0, -1
     for epoch in range(num_epochs):
-        model.train()  # Set model to training mode
+        model.train()
         for input_batch, target_batch in train_loader:
-            optimizer.zero_grad() # Reset loss gradients from previous batch iteration
+            optimizer.zero_grad()
             loss = calc_loss_batch(input_batch, target_batch, model, device)
-            loss.backward() # Calculate loss gradients
-            optimizer.step() # Update model weights using loss gradients
-            tokens_seen += input_batch.numel() # Returns the total number of elements (or tokens) in the input_batch.
+            loss.backward()
+            optimizer.step()
+            tokens_seen += input_batch.numel() # Returns the total number of tokens in the input_batch.
             global_step += 1
-            # Optional evaluation step
+            # Optional
             if global_step % eval_freq == 0: 
                 train_loss, val_loss = evaluate_model(model, train_loader, val_loader, device, eval_iter)
                 train_losses.append(train_loss)
@@ -158,7 +161,6 @@ def train_model_simple(model, train_loader, val_loader, optimizer, device, num_e
                 track_tokens_seen.append(tokens_seen)
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                     f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
-        # generate(model, tokenizer, device, start_context)        ## Print a sample text after each epoch
     return train_losses, val_losses, track_tokens_seen
 
 model.to(device)

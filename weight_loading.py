@@ -1,19 +1,11 @@
-# import os
-# import warnings
-# os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
-# os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
-# warnings.filterwarnings("ignore", category=UserWarning)
-# warnings.filterwarnings("ignore", category=FutureWarning)
-# warnings.filterwarnings("ignore", category=DeprecationWarning)
-# import logging
-# logging.getLogger("tensorflow").setLevel(logging.ERROR)
-# logging.getLogger("urllib3").setLevel(logging.ERROR)
-
 import numpy as np
 import torch
 import tiktoken
 from gpt_download3 import download_and_load_gpt2
+
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# IMPORT THE REQUIRED FUNCTIONS
 from demo_run_architecture import (
     GPTModel,
     GPT_CONFIG_355M,
@@ -21,33 +13,32 @@ from demo_run_architecture import (
     text_to_token_ids,
     token_ids_to_text
 )
+
+# AVAILABLE GPT-2 CONFIGURATIONS
 model_configs = {
     "gpt2-small (124M)": {"emb_dim": 768, "n_layers": 12, "n_heads": 12},
     "gpt2-medium (355M)": {"emb_dim": 1024, "n_layers": 24, "n_heads": 16},
     "gpt2-large (774M)": {"emb_dim": 1280, "n_layers": 36, "n_heads": 20},
     "gpt2-xl (1558M)": {"emb_dim": 1600, "n_layers": 48, "n_heads": 25},
 }
+
+# SELECT THE MODEL
 tokenizer = tiktoken.get_encoding("gpt2")
 model_name = "gpt2-medium (355M)"
 NEW_CONFIG = GPT_CONFIG_355M.copy()
 NEW_CONFIG.update(model_configs[model_name])
-
-NEW_CONFIG.update({"context_length": 1024, "qkv_bias": True})
+NEW_CONFIG.update({"qkv_bias": True})
 gpt = GPTModel(NEW_CONFIG).to(device)
 gpt.eval()
 
-print("\n===== BEFORE LOADING OPENAI WEIGHTS =====\n")
+# OUTPUT BEFORE LOADING WEIGHTS
+print("\n      OUTPUT BEFORE LOADING OPENAI WEIGHTS    \n")
 torch.manual_seed(123)
-out_before = generate(
-    model=gpt,
-    idx=text_to_token_ids("Every effort moves you", tokenizer).to(device),
-    max_new_tokens=25,
-    context_size=NEW_CONFIG["context_length"],
-    top_k=50,
-    temperature=1.5
+out_before = generate(model=gpt, idx=text_to_token_ids("Every effort moves you", tokenizer).to(device), max_new_tokens=25, context_size=NEW_CONFIG["context_length"], top_k=50, temperature=1.5
 )
 print(token_ids_to_text(out_before, tokenizer))
 
+# LOADING OPENAI WEIGHTS
 settings, params = download_and_load_gpt2(model_size="355M",models_dir="gpt2")
 
 def assign(left, right):
@@ -118,7 +109,8 @@ load_weights_into_gpt(gpt, params)
 torch.save(gpt.state_dict(), "gpt2_medium_pytorch.pth")
 print("GPT-2-medium weights saved")
 
-print("\n===== AFTER LOADING OPENAI GPT-2 WEIGHTS =====\n")
+# OUTPUT AFTER LOADING WEIGHTS
+print("\n      OUTPUT AFTER LOADING OPENAI GPT-2 WEIGHTS    \n")
 torch.manual_seed(123)
 out_after = generate(
     model=gpt,
@@ -130,29 +122,17 @@ out_after = generate(
 )
 print(token_ids_to_text(out_after, tokenizer))
 
+
+# UNCOMMENT THE BELOW LINES TO GENERATE RESPONSE FOR ANY PROMPT
+
 # model = GPTModel(GPT_CONFIG_355M)
 # model.load_state_dict(torch.load("gpt2_medium_pytorch.pth"))
 # model.to(device)
 # model.eval()
-
 # tokenizer = tiktoken.get_encoding("gpt2")
-# # test prompt
 # prompt = "Every effort moves you"
-
-# # tokenize
 # idx = text_to_token_ids(prompt, tokenizer).to(device)
-
-# # generate
 # with torch.no_grad():
-#     out = generate(
-#         model=model,
-#         idx=idx,
-#         max_new_tokens=40,
-#         context_size=GPT_CONFIG_355M["context_length"],
-#         temperature=1.0,
-#         top_k=50
-#     )
-
-# # decode
-# print("\n=== GENERATED TEXT ===")
+#     out = generate(model=model, idx=idx, max_new_tokens=40 ,context_size=GPT_CONFIG_355M["context_length"] ,temperature=1.0, top_k=50)
+# print("\n GENERATED TEXT : ")
 # print(token_ids_to_text(out, tokenizer))
